@@ -120,7 +120,7 @@ const MISSIONS = [
     title:'大象耳朵飛起來', lead:'你張開手掌，就像大象揮動大耳朵，可以用來說「掰掰」或「不要」喔。',
     demoHint:'張開手掌，輕輕搖一搖', tip:'可輕握孩子的手腕，帶他張開手掌揮一揮，成功立刻稱讚他。',
     demo:{ type:'static', pose:'Open_Palm' }, steps:['手掌打開','五指張開'],
-    hints:['把手掌打開，五根手指都張開喔','手舉高一點，對準黃色手影輪廓'] },
+    hints:['把手掌打開，五根手指都張開喔','手舉高一點，跟著左上角小示範一起做'] },
   { id:2, name:'指指看', otTag:'指物（要求關注）', gesture:'Pointing_Up', glyph:'☝️', animal:'🐦',
     title:'小鳥啄米指指手', lead:'伸出食指指向東西，是寶寶最早學會表達需求的手勢之一。',
     demoHint:'伸出一根手指指指看', tip:'牽著孩子的手，帶他伸出食指指向他想要的物品。',
@@ -185,11 +185,11 @@ async function syncCustomMissionsFromCloud() {
       animal: cg.emoji || '🌟',
       title: `太厲害了！完成「${cg.name}」`,
       lead: `你成功做出了治療師設計的「${cg.name}」，繼續保持喔！`,
-      demoHint: cg.hint || '跟著發光手影輪廓擺出一樣的姿勢',
+      demoHint: cg.hint || '跟著示範擺出一樣的姿勢',
       tip: `可輕握孩子的手腕，協助他擺出「${cg.name}」的姿勢。`,
       demo: { type: 'custom', landmarks: cg.landmarks },
-      steps: (cg.steps && cg.steps.length) ? cg.steps : ['看發光手影', '跟著擺出一樣的手勢'],
-      hints: [cg.hint || '對準畫面中央的發光手影輪廓喔', '調整一下手指的位置，再試試看']
+      steps: (cg.steps && cg.steps.length) ? cg.steps : ['看示範動作', '跟著擺出一樣的手勢'],
+      hints: [cg.hint || '跟著左上角小示範一起做喔', '調整一下手指的位置，再試試看']
     });
   });
   if (screens['screen-levels']?.classList.contains('active')) {
@@ -235,7 +235,7 @@ function openLevelSelect() {
   showScreen('screen-levels');
 }
 
-/* ---------------- 示範動畫與發光手影輪廓繪製 ---------------- */
+/* ---------------- 示範動畫繪製 ---------------- */
 const DEG = Math.PI / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
 const easeInOut = (t) => t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2) / 2;
@@ -289,30 +289,11 @@ function tx(p, pl){
   const X = pl.mirror ? -p[0] : p[0], c = Math.cos(pl.rot || 0), s = Math.sin(pl.rot || 0);
   return [pl.ox + (X * c - p[1] * s) * pl.scale, pl.oy + (X * s + p[1] * c) * pl.scale];
 }
-function drawHandFigure(ctx, lm, pl, H, silhouetteOnly = false){
+function drawHandFigure(ctx, lm, pl, H){
   const palm = PALM_OUTLINE.map(p => tx(p, pl));
   const strokes = FINGER_NAMES.map((n, i) => ({ pts:[5+i*4, 6+i*4, 7+i*4, 8+i*4].map(k => tx(lm[k], pl)), w:FINGER_WIDTH[i] * pl.scale }));
   strokes.push({ pts:[1, 2, 3, 4].map(k => tx(lm[k], pl)), w:0.28 * pl.scale });
   const path = (pts, close) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); if(close) ctx.closePath(); };
-
-  if (silhouetteOnly) {
-    ctx.save();
-    ctx.shadowColor = 'rgba(251, 191, 36, 0.95)';
-    ctx.shadowBlur = 22;
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
-    ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = 0.16 * pl.scale;
-    path(palm, true); ctx.fill(); ctx.stroke();
-    for(const s of strokes){
-      ctx.lineWidth = s.w;
-      path(s.pts, false);
-      ctx.stroke();
-    }
-    ctx.restore();
-    return;
-  }
 
   const pass = (extra, color) => {
     ctx.save();
@@ -383,7 +364,7 @@ function renderDemo(ctx, H, m, t){
 
   const lm = handLandmarks(lerpPose(HAND_POSES.relaxed, HAND_POSES[m.demo.pose], k));
   if(k === 1) glow(ctx, H/2, H*0.48, H*0.44, 0.18 + 0.05 * Math.sin(t / 180));
-  drawHandFigure(ctx, lm, { ox:H/2, oy:H*0.90, scale:H*0.34, rot:0, mirror:false }, H, false);
+  drawHandFigure(ctx, lm, { ox:H/2, oy:H*0.90, scale:H*0.34, rot:0, mirror:false }, H);
 }
 
 const demoCanvasBig  = document.getElementById('demo-canvas');
@@ -694,7 +675,7 @@ function startMission(m){
   currentMatchScore = 0;
   resetRecordState();
   document.getElementById('sq-stage-title').textContent = `Level ${currentIndex + 1}: ${m.name}`;
-  setMsg('把手放進框框裡，對準黃色手影！');
+  setMsg('把手放進框框裡，跟著左上角小手做做看！');
   hideHint();
   setHoldProgress(0);
   showScreen('screen-play');
@@ -832,40 +813,9 @@ let lastVideoTime = -1;
 let lastHandLms = null;
 let currentMatchScore = 0;
 
-// 在取景框中央繪製「發光暖黃色手影輪廓疊加層」
-function drawSilhouetteOverlay(w, h) {
-  if (!showGuideOverlay || !currentMission) return;
-  const size = Math.min(w, h) * 0.68;
-  const ox = w * 0.5;
-  const oy = h * 0.84;
-
-  if (currentMission.demo.type === 'custom' && Array.isArray(currentMission.demo.landmarks)) {
-    const scale = size * 0.52;
-    const pts = currentMission.demo.landmarks.map(p => [ox + p.x * scale, oy + p.y * scale]);
-    camCtx.save();
-    camCtx.shadowColor = 'rgba(251, 191, 36, 0.95)';
-    camCtx.shadowBlur = 18;
-    camCtx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
-    camCtx.lineWidth = 10;
-    camCtx.lineCap = 'round';
-    for (const [a, b] of HAND_CONNECTIONS) {
-      camCtx.beginPath();
-      camCtx.moveTo(pts[a][0], pts[a][1]);
-      camCtx.lineTo(pts[b][0], pts[b][1]);
-      camCtx.stroke();
-    }
-    camCtx.restore();
-    return;
-  }
-
-  const lm = handLandmarks(HAND_POSES[currentMission.demo.pose]);
-  drawHandFigure(camCtx, lm, { ox, oy, scale: size * 0.54, rot: 0, mirror: false }, size, true);
-}
-
 function drawBackdrop(){
   const w = camCanvas.width, h = camCanvas.height;
   camCtx.drawImage(video, 0, 0, w, h);
-  drawSilhouetteOverlay(w, h);
 }
 
 function loop(){
@@ -957,7 +907,7 @@ function updateHold(isMatch){
     holdStart = null;
     const previewPct = Math.min(0.45, (currentMatchScore / SCORE_THRESHOLD) * 0.45);
     setHoldProgress(previewPct);
-    setMsg('把手放進框框裡，對準黃色手影！');
+    setMsg('把手放進框框裡，跟著左上角小手做做看！');
   }
 }
 
