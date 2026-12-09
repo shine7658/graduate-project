@@ -450,17 +450,6 @@ document.getElementById('btn-clear-id').onclick = () => {
 document.getElementById('btn-levels-back').onclick = () => showScreen('screen-start');
 document.getElementById('btn-success-levels').onclick = () => openLevelSelect();
 
-document.getElementById('hint-skip-mission').onclick = () => {
-  onGestureSkipped(currentMission.id, currentMission.name);
-  stopCamera();
-  const next = currentIndex + 1;
-  if(next >= MISSIONS.length){
-    showScreen('screen-complete');
-    burst('burst-layer-2');
-  } else {
-    goToDemo(next);
-  }
-};
 function openParentPanel(){ renderParentPanel(); showScreen('screen-parent'); }
 
 (function setupParentGate(){
@@ -626,11 +615,26 @@ document.getElementById('btn-manual-hint').onclick = () => {
   speak(text);
 };
 
-// 底部 Capture 按鈕：立即判定完成該關卡
-document.getElementById('btn-capture-action').onclick = () => {
+// 抽離共用的「跳過目前關卡」函式
+function skipCurrentMission() {
   if (!currentMission) return;
-  onMissionSuccess();
-};
+  onGestureSkipped(currentMission.id, currentMission.name);
+  stopCamera();
+  const next = currentIndex + 1;
+  if (next >= MISSIONS.length) {
+    showScreen('screen-complete');
+    burst('burst-layer-2');
+  } else {
+    goToDemo(next);
+  }
+}
+
+// 底部右下角「跳過這關」按鈕
+const btnSkipAction = document.getElementById('btn-skip-action');
+if (btnSkipAction) btnSkipAction.onclick = skipCurrentMission;
+
+// 提示橫幅內的「跳過這題」按鈕也共用同一個函式
+document.getElementById('hint-skip-mission').onclick = skipCurrentMission;
 
 function startStageTimer() {
   stopStageTimer();
