@@ -397,27 +397,27 @@ video{ display:none; }
   color:rgba(148,163,184,.55); z-index:1; pointer-events:none;
 }
 /* =========================================================
-   LEVEL SELECT SCREEN (自由選關畫面)
+   LEVEL SELECT SCREEN (手影冒險地圖排版)
 ========================================================= */
 #screen-levels {
-  padding: 18px 16px 36px;
+  padding: 18px 16px 48px;
   justify-content: flex-start;
   overflow-y: auto;
 }
 
 .levels-wrap {
-  width: min(96vw, 460px);
+  width: min(94vw, 520px);
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.levels-header {
+/* 頂部導覽列 */
+.levels-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding-top: 4px;
 }
 
 .levels-title-box {
@@ -426,103 +426,185 @@ video{ display:none; }
 }
 
 .levels-heading {
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 900;
   color: var(--cream);
+  letter-spacing: 0.5px;
 }
 
-.levels-star-badge {
-  background: rgba(251, 191, 36, 0.16);
-  border: 2px solid rgba(251, 191, 36, 0.5);
-  color: var(--gold-glow);
-  font-family: 'Fredoka', sans-serif;
+.levels-user-pill {
+  background: rgba(51, 65, 85, 0.85);
+  border: 1.5px solid rgba(251, 191, 36, 0.35);
+  color: var(--gold-soft);
+  font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
   font-size: 13px;
   font-weight: 700;
   padding: 7px 12px;
-  border-radius: 16px;
+  border-radius: 14px;
   flex-shrink: 0;
 }
 
-.levels-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-  padding-bottom: 24px;
+/* 星星收集進度條卡片 */
+.levels-summary-card {
+  background: rgba(30, 41, 59, 0.85);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(251, 191, 36, 0.25);
+  border-radius: 20px;
+  padding: 14px 16px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.3);
 }
 
-.level-card {
-  position: relative;
-  background: var(--navy-card);
-  border: 2px solid rgba(251, 191, 36, 0.28);
-  border-radius: 22px;
-  padding: 16px 12px 14px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 6px;
-  color: var(--cream);
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.35);
-  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
-}
-
-.level-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--gold-glow);
-  box-shadow: 0 12px 24px rgba(251, 191, 36, 0.22);
-}
-
-.level-card:active {
-  transform: scale(0.97);
-}
-
-.level-card.cleared {
-  border-color: rgba(52, 211, 153, 0.65);
-  background: linear-gradient(180deg, rgba(52, 211, 153, 0.12) 0%, var(--navy-card) 100%);
-}
-
-.level-card-top {
-  width: 100%;
+.summary-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 11px;
+  margin-bottom: 8px;
+}
+
+.summary-label {
+  font-size: 13px;
   font-weight: 700;
+  color: var(--dim);
+}
+
+.levels-star-badge {
+  color: var(--gold-glow);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.summary-track {
+  width: 100%;
+  height: 10px;
+  background: rgba(15, 23, 42, 0.7);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.summary-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #F59E0B, #FBBF24, #FDE68A);
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+/* 蛇形冒險路徑容器 */
+.levels-path {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 8px 4px 28px;
+}
+
+/* 中央貫穿的發光冒險虛線 */
+.levels-path::before {
+  content: '';
+  position: absolute;
+  top: 28px;
+  bottom: 44px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  background-image: linear-gradient(to bottom, rgba(251, 191, 36, 0.45) 55%, transparent 55%);
+  background-size: 4px 16px;
+  border-radius: 4px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* 單張關卡節點卡片（左右交錯） */
+.level-card {
+  position: relative;
+  z-index: 1;
+  width: 78%;
+  background: linear-gradient(145deg, #1E293B 0%, #263349 100%);
+  border: 2px solid rgba(251, 191, 36, 0.28);
+  border-radius: 24px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  color: var(--cream);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.42);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.level-card:nth-child(odd) {
+  align-self: flex-start;
+}
+
+.level-card:nth-child(even) {
+  align-self: flex-end;
+}
+
+.level-card:hover {
+  transform: translateY(-3px) scale(1.01);
+  border-color: var(--gold-glow);
+  box-shadow: 0 14px 28px rgba(251, 191, 36, 0.24);
+}
+
+.level-card:active {
+  transform: scale(0.98);
+}
+
+/* 已過關狀態 */
+.level-card.cleared {
+  border-color: rgba(52, 211, 153, 0.65);
+  background: linear-gradient(145deg, rgba(16, 185, 129, 0.16) 0%, #1E293B 100%);
+}
+
+/* 下一關推薦呼吸光圈 */
+.level-card.next-up {
+  border-color: var(--gold-glow);
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.18), 0 12px 26px rgba(251, 191, 36, 0.25);
+}
+
+/* 左側圓形手勢圖示徽章 */
+.level-icon-badge {
+  width: 60px;
+  height: 60px;
+  border-radius: 20px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1.5px solid rgba(251, 191, 36, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34px;
+  flex-shrink: 0;
+}
+
+.level-card.cleared .level-icon-badge {
+  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(16, 185, 129, 0.14);
+}
+
+/* 右側文字資訊區 */
+.level-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.level-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .level-num {
   font-family: 'Fredoka', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
   color: var(--gold-glow);
-  background: rgba(251, 191, 36, 0.14);
+  background: rgba(251, 191, 36, 0.15);
   padding: 2px 9px;
   border-radius: 999px;
-}
-
-.level-star {
-  font-size: 15px;
-  filter: grayscale(1) opacity(0.3);
-}
-
-.level-card.cleared .level-star {
-  filter: none;
-}
-
-.level-glyph {
-  font-size: 40px;
-  margin: 4px 0 2px;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.3));
-}
-
-.level-name {
-  font-size: 16px;
-  font-weight: 900;
-  color: var(--cream);
-}
-
-.level-tag {
-  font-size: 11px;
-  color: var(--dim);
-  line-height: 1.3;
 }
 
 .level-custom-pill {
@@ -532,5 +614,31 @@ video{ display:none; }
   background: var(--gold-glow);
   padding: 2px 8px;
   border-radius: 999px;
-  margin-top: 2px;
+}
+
+.level-name {
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--cream);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.level-tag {
+  font-size: 12px;
+  color: var(--dim);
+}
+
+/* 最右側星星狀態 */
+.level-star {
+  font-size: 20px;
+  flex-shrink: 0;
+  filter: grayscale(1) opacity(0.28);
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.level-card.cleared .level-star {
+  filter: none;
+  transform: scale(1.1);
 }

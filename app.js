@@ -202,28 +202,43 @@ syncCustomMissionsFromCloud();
 function renderLevelGrid() {
   const grid = document.getElementById('levels-grid');
   const badge = document.getElementById('levels-star-badge');
+  const fill = document.getElementById('levels-summary-fill');
+  const userPill = document.getElementById('levels-user-pill');
   if (!grid) return;
 
-  if (badge) {
-    badge.textContent = `⭐ ${starsEarned.size} / ${MISSIONS.length}`;
-  }
+  const cid = localStorage.getItem('current_child_id') || 'C01';
+  if (userPill) userPill.textContent = `👦 ${cid}`;
+
+  const earnedCount = starsEarned.size;
+  const totalCount = MISSIONS.length;
+  if (badge) badge.textContent = `⭐ ${earnedCount} / ${totalCount}`;
+  if (fill) fill.style.width = `${totalCount ? Math.round((earnedCount / totalCount) * 100) : 0}%`;
+
+  const firstUnclearedIdx = MISSIONS.findIndex(m => !starsEarned.has(m.id));
 
   grid.innerHTML = '';
   MISSIONS.forEach((m, idx) => {
     const isCleared = starsEarned.has(m.id);
+    const isNextUp = idx === firstUnclearedIdx;
     const isCustom = m.gesture === 'CUSTOM_LANDMARKS';
+
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = 'level-card' + (isCleared ? ' cleared' : '');
+    card.className = 'level-card'
+      + (isCleared ? ' cleared' : '')
+      + (isNextUp ? ' next-up' : '');
+
     card.innerHTML = `
-      <div class="level-card-top">
-        <span class="level-num">Level ${idx + 1}</span>
-        <span class="level-star">⭐</span>
+      <div class="level-icon-badge">${m.glyph}</div>
+      <div class="level-info">
+        <div class="level-meta-row">
+          <span class="level-num">STAGE ${idx + 1}</span>
+          ${isCustom ? '<span class="level-custom-pill">✨ 治療師自訂</span>' : ''}
+        </div>
+        <div class="level-name">${m.name}</div>
+        <div class="level-tag">${m.otTag}</div>
       </div>
-      <div class="level-glyph">${m.glyph}</div>
-      <div class="level-name">${m.name}</div>
-      <div class="level-tag">${m.otTag}</div>
-      ${isCustom ? '<span class="level-custom-pill">✨ 治療師自訂</span>' : ''}
+      <div class="level-star">⭐</div>
     `;
     card.onclick = () => goToDemo(idx);
     grid.appendChild(card);

@@ -48,16 +48,29 @@
   <!-- LEVEL SELECT (關卡地圖) -->
   <section id="screen-levels" class="screen">
     <div class="levels-wrap">
-      <header class="levels-header">
+      <!-- 頂部狀態列 -->
+      <header class="levels-topbar">
         <button type="button" class="sq-back-btn" id="btn-levels-back" title="返回首頁">←</button>
         <div class="levels-title-box">
-          <div class="eyebrow" style="margin-bottom:2px;">SELECT STAGE</div>
-          <h2 class="levels-heading">選擇手影關卡</h2>
+          <div class="eyebrow" style="margin-bottom:2px;">SHADOW MAP</div>
+          <h2 class="levels-heading">手影冒險地圖</h2>
         </div>
-        <div class="levels-star-badge" id="levels-star-badge">⭐ 0 / 5</div>
+        <div class="levels-user-pill" id="levels-user-pill">👦 C01</div>
       </header>
 
-      <div class="levels-grid" id="levels-grid"></div>
+      <!-- 星星總進度卡片 -->
+      <div class="levels-summary-card">
+        <div class="summary-row">
+          <span class="summary-label">冒險星星收集進度</span>
+          <span class="levels-star-badge" id="levels-star-badge">⭐ 0 / 5</span>
+        </div>
+        <div class="summary-track">
+          <div class="summary-fill" id="levels-summary-fill" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- 蛇形冒險關卡路徑 -->
+      <div class="levels-path" id="levels-grid"></div>
     </div>
   </section>
 
