@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>手影小任務 - 治療師療程進度管理</title>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-    <!-- 引入 Chart.js 繪製統計圖表 -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
     <style>
         :root {
@@ -36,11 +35,12 @@
         h1 { font-size: 24px; font-weight: 900; margin-top: 2px; }
 
         .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-        input {
+        input, select {
             background: rgba(255,255,255,0.08); border: 1px solid rgba(245,169,63,0.45);
-            color: var(--cream); padding: 10px 16px; border-radius: 999px; font-size: 14px;
-            outline: none; width: 220px; text-transform: uppercase;
+            color: var(--cream); padding: 10px 16px; border-radius: 12px; font-size: 14px;
+            outline: none;
         }
+        #userFilter { border-radius: 999px; width: 220px; text-transform: uppercase; }
         input::placeholder { color: var(--dim); text-transform: none; }
         button {
             font-family: 'Noto Sans TC', sans-serif; font-weight: 700; font-size: 14px;
@@ -48,9 +48,10 @@
             transition: transform 0.15s ease, opacity 0.15s ease;
         }
         button:hover { transform: translateY(-1px); opacity: 0.92; }
+        button:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
         .btn-query { background: linear-gradient(135deg, var(--gold-glow), #E88A2A); color: #221200; }
         .btn-export { background: rgba(111, 217, 184, 0.18); color: var(--mint); border: 1px solid rgba(111, 217, 184, 0.4); }
-        .btn-export:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+        .btn-danger { background: rgba(255, 122, 102, 0.18); color: var(--coral); border: 1px solid rgba(255, 122, 102, 0.4); padding: 6px 14px; font-size: 12px; }
 
         /* 數據總覽卡片 */
         .stats-grid {
@@ -71,17 +72,18 @@
             display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 24px;
         }
         @media (max-width: 768px) { .charts-grid { grid-template-columns: 1fr; } }
-        .chart-card {
+        .chart-card, .section-card {
             background: var(--navy-card); border: 1px solid rgba(255,255,255,0.06);
-            border-radius: 18px; padding: 18px 20px;
+            border-radius: 18px; padding: 20px; margin-bottom: 24px;
         }
-        .chart-title { font-size: 14px; font-weight: 700; color: var(--gold-soft); margin-bottom: 12px; }
+        .charts-grid .chart-card { margin-bottom: 0; }
+        .chart-title { font-size: 15px; font-weight: 700; color: var(--gold-soft); margin-bottom: 14px; }
         .chart-box { position: relative; height: 220px; width: 100%; }
 
         /* 表格區塊 */
         .table-wrap {
             background: var(--navy-card); border: 1px solid rgba(255,255,255,0.06);
-            border-radius: 18px; overflow-x: auto;
+            border-radius: 18px; overflow-x: auto; margin-bottom: 28px;
         }
         table { width: 100%; border-collapse: collapse; min-width: 600px; }
         th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 14px; }
@@ -89,13 +91,42 @@
         tr:last-child td { border-bottom: none; }
         tr:hover td { background: rgba(255,255,255,0.02); }
 
-        .badge {
-            display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
-        }
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
         .badge-ok { background: rgba(111, 217, 184, 0.16); color: var(--mint); }
         .badge-hint { background: rgba(245, 169, 63, 0.18); color: var(--gold-soft); }
         .badge-skip { background: rgba(255, 122, 102, 0.18); color: var(--coral); }
         .id-tag { font-family: 'Fredoka', sans-serif; font-weight: 600; color: var(--cream); background: rgba(255,255,255,0.08); padding: 2px 8px; border-radius: 6px; }
+
+        /* 自訂手勢錄製區 */
+        .gesture-builder {
+            display: grid; grid-template-columns: 320px 1fr; gap: 24px; align-items: start;
+        }
+        @media (max-width: 768px) { .gesture-builder { grid-template-columns: 1fr; } }
+        .cam-box {
+            position: relative; width: 100%; aspect-ratio: 4/3; background: #090E1A;
+            border-radius: 14px; overflow: hidden; border: 1px solid rgba(255,255,255,0.12);
+        }
+        .cam-box canvas { width: 100%; height: 100%; display: block; transform: scaleX(-1); object-fit: cover; }
+        .cam-box video { display: none; }
+        .cam-actions { display: flex; gap: 8px; margin-top: 10px; justify-content: center; }
+
+        .form-grid { display: grid; grid-template-columns: 1fr 120px; gap: 12px; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+        .form-group label { font-size: 12px; color: var(--dim); font-weight: 700; }
+        .form-group input { width: 100%; }
+
+        .custom-list {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 12px; margin-top: 18px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,0.08);
+        }
+        .custom-item {
+            background: var(--navy-row); border-radius: 14px; padding: 14px;
+            display: flex; justify-content: space-between; align-items: center; gap: 10px;
+        }
+        .custom-item-info { display: flex; align-items: center; gap: 10px; }
+        .custom-item-emoji { font-size: 28px; }
+        .custom-item-name { font-weight: 700; font-size: 15px; }
+        .custom-item-goal { font-size: 11px; color: var(--dim); }
     </style>
 </head>
 <body>
@@ -103,7 +134,7 @@
     <header>
         <div>
             <div class="eyebrow">THERAPIST DASHBOARD</div>
-            <h1>早療手影系統｜療程進度管理</h1>
+            <h1>早療手影系統｜療程進度與手勢管理</h1>
         </div>
         <div class="controls">
             <input type="text" id="userFilter" placeholder="兒童編號 (如 C01，留空查全部)">
@@ -165,10 +196,63 @@
             </tbody>
         </table>
     </div>
+
+    <!-- 治療師自訂手勢庫 -->
+    <div class="section-card">
+        <div class="chart-title">✨ 治療師自訂手勢庫（兒童端會自動載入以下新增手勢）</div>
+        <div class="gesture-builder">
+            <div>
+                <div class="cam-box">
+                    <video id="rec-video" autoplay playsinline muted></video>
+                    <canvas id="rec-canvas"></canvas>
+                </div>
+                <div class="cam-actions">
+                    <button type="button" class="btn-export" id="btn-start-rec-cam">開啟鏡頭錄製</button>
+                    <button type="button" class="btn-query" id="btn-capture-pose" disabled>📸 擷取標準手勢</button>
+                </div>
+                <div id="capture-status" style="font-size:12px; color:var(--dim); text-align:center; margin-top:8px;">
+                    請先開啟鏡頭，對準畫面比出標準手勢後按下擷取
+                </div>
+            </div>
+
+            <div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>手勢名稱（必填）</label>
+                        <input type="text" id="new-gesture-name" placeholder="例如：捏捏小豆子、比愛心">
+                    </div>
+                    <div class="form-group">
+                        <label>代表圖示</label>
+                        <input type="text" id="new-gesture-emoji" value="🤏" maxlength="4">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>職能治療訓練目標</label>
+                    <input type="text" id="new-gesture-goal" placeholder="例如：精細動作－指尖對掌抓握">
+                </div>
+                <div class="form-group">
+                    <label>口語與文字引導提示（兒童練習時顯示與朗讀）</label>
+                    <input type="text" id="new-gesture-hint" placeholder="例如：大拇指和食指輕輕碰在一起喔">
+                </div>
+                <div class="form-group">
+                    <label>動作分解步驟（用逗號分隔兩小步）</label>
+                    <input type="text" id="new-gesture-steps" placeholder="例如：伸出大拇指和食指, 兩個指尖碰在一起">
+                </div>
+                <button type="button" class="btn-query" id="btn-save-gesture" disabled style="width:100%; margin-top:6px;">
+                    儲存手勢並同步至兒童端 ☁️
+                </button>
+            </div>
+        </div>
+
+        <div class="custom-list" id="custom-gesture-list">
+            <div style="color:var(--dim); font-size:13px;">正在載入自訂手勢庫…</div>
+        </div>
+    </div>
 </div>
 
 <script type="module">
-    import { fetchPracticeRecords } from "./firebase-db.js";
+    import { GestureRecognizer, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+    import { fetchPracticeRecords, addCustomGesture, fetchCustomGestures, deleteCustomGesture } from "./firebase-db.js";
 
     const loadBtn = document.getElementById("loadBtn");
     const exportBtn = document.getElementById("exportBtn");
@@ -178,8 +262,6 @@
     let currentRecords = [];
     let barChartInstance = null;
     let pieChartInstance = null;
-
-    const GESTURE_ORDER = ['招手掰掰', '指指看', '大拇哥讚', '小手握拳', '勝利手勢'];
 
     function updateSummaryAndCharts(records, filterId) {
         const total = records.length;
@@ -204,21 +286,23 @@
         document.getElementById("stat-assist").textContent = `${hintList.length + skippedList.length} 次`;
         document.getElementById("stat-skip-sub").textContent = `提示 ${hintList.length} 次 ／ 跳過 ${skippedList.length} 次`;
 
-        // 計算五個手勢各自的平均秒數
-        const avgPerGesture = GESTURE_ORDER.map(name => {
+        // 動態統計所有出現過的手勢名稱（包含預設與自訂）
+        const gestureNames = [...new Set(records.map(r => r.gesture_name))];
+        if (gestureNames.length === 0) gestureNames.push('招手掰掰', '指指看', '大拇哥讚', '小手握拳', '勝利手勢');
+
+        const avgPerGesture = gestureNames.map(name => {
             const items = validList.filter(r => r.gesture_name === name);
             if (items.length === 0) return 0;
             const sum = items.reduce((s, r) => s + (Number(r.duration_sec) || 0), 0);
             return Number((sum / items.length).toFixed(1));
         });
 
-        // 繪製長條圖
         const barCtx = document.getElementById("gestureBarChart").getContext("2d");
         if (barChartInstance) barChartInstance.destroy();
         barChartInstance = new Chart(barCtx, {
             type: 'bar',
             data: {
-                labels: GESTURE_ORDER,
+                labels: gestureNames,
                 datasets: [{
                     label: '平均花費秒數 (秒)',
                     data: avgPerGesture,
@@ -239,7 +323,6 @@
             }
         });
 
-        // 繪製圓餅圖
         const pieCtx = document.getElementById("assistPieChart").getContext("2d");
         if (pieChartInstance) pieChartInstance.destroy();
         pieChartInstance = new Chart(pieCtx, {
@@ -301,47 +384,205 @@
             }).join("");
         } catch (err) {
             console.error(err);
-            tbody.innerHTML = `<tr><td colspan='5' style='color:var(--coral);'>
-                讀取失敗，請按 F12 查看 Console 錯誤訊息。<br>
-                <small style="color:var(--dim);">（提示：若首次輸入特定兒童編號查詢，請點擊 Console 中的 Firebase 網址建立複合索引即可）</small>
-            </td></tr>`;
+            tbody.innerHTML = `<tr><td colspan='5' style='color:var(--coral);'>讀取失敗，請查看 Console 錯誤訊息。</td></tr>`;
         }
     }
 
-    // 匯出 CSV 功能
     exportBtn.addEventListener("click", () => {
         if (currentRecords.length === 0) return;
         const headers = ["完成時間", "兒童編號", "手勢編號", "手勢名稱", "花費秒數", "是否觸發提示", "是否跳過"];
         const rows = currentRecords.map(r => {
             const timeStr = r.completed_at ? r.completed_at.toDate().toLocaleString("zh-TW") : "";
             return [
-                `"${timeStr}"`,
-                `"${r.user_id}"`,
-                r.gesture_id,
-                `"${r.gesture_name}"`,
-                r.duration_sec,
-                r.hint_triggered ? "是" : "否",
-                r.skipped ? "是" : "否"
+                `"${timeStr}"`, `"${r.user_id}"`, r.gesture_id, `"${r.gesture_name}"`,
+                r.duration_sec, r.hint_triggered ? "是" : "否", r.skipped ? "是" : "否"
             ].join(",");
         });
-
-        // 加上 \uFEFF (UTF-8 BOM) 確保 Excel 開啟中文不亂碼
         const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\n");
         const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
-
         const a = document.createElement("a");
-        const tag = userFilter.value.trim() || "ALL";
-        const dateTag = new Date().toISOString().slice(0, 10);
         a.href = url;
-        a.download = `手影療程紀錄_${tag}_${dateTag}.csv`;
+        a.download = `手影療程紀錄_${userFilter.value.trim() || "ALL"}_${new Date().toISOString().slice(0, 10)}.csv`;
         a.click();
         URL.revokeObjectURL(url);
     });
 
+    /* ==========================================
+       治療師鏡頭錄製自訂手勢功能
+    ========================================== */
+    const HAND_CONNECTIONS = [
+        [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+        [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]
+    ];
+    const recVideo = document.getElementById("rec-video");
+    const recCanvas = document.getElementById("rec-canvas");
+    const recCtx = recCanvas.getContext("2d");
+    const btnStartCam = document.getElementById("btn-start-rec-cam");
+    const btnCapture = document.getElementById("btn-capture-pose");
+    const btnSaveGesture = document.getElementById("btn-save-gesture");
+    const captureStatus = document.getElementById("capture-status");
+
+    let recRecognizer = null;
+    let latestLandmarks = null;
+    let capturedNormalizedPose = null;
+    let recStream = null;
+
+    // 將 21 個關節點正規化（以手腕 0 為原點，依手掌大小縮放，使遠近與左右手都通用）
+    function normalizeLandmarks(lms) {
+        const wrist = lms[0];
+        const mcp9 = lms[9];
+        const scale = Math.hypot(mcp9.x - wrist.x, mcp9.y - wrist.y, (mcp9.z || 0) - (wrist.z || 0)) || 1;
+        return lms.map(pt => ({
+            x: Number(((pt.x - wrist.x) / scale).toFixed(4)),
+            y: Number(((pt.y - wrist.y) / scale).toFixed(4)),
+            z: Number((((pt.z || 0) - (wrist.z || 0)) / scale).toFixed(4))
+        }));
+    }
+
+    function drawRecSkeleton(lms, color = "#6FD9B8") {
+        const w = recCanvas.width, h = recCanvas.height;
+        recCtx.save();
+        recCtx.strokeStyle = color;
+        recCtx.lineWidth = 3;
+        for (const [a, b] of HAND_CONNECTIONS) {
+            recCtx.beginPath();
+            recCtx.moveTo(lms[a].x * w, lms[a].y * h);
+            recCtx.lineTo(lms[b].x * w, lms[b].y * h);
+            recCtx.stroke();
+        }
+        lms.forEach((pt, i) => {
+            recCtx.beginPath();
+            recCtx.arc(pt.x * w, pt.y * h, [4,8,12,16,20].includes(i) ? 5 : 3, 0, Math.PI * 2);
+            recCtx.fillStyle = "#F5A93F";
+            recCtx.fill();
+        });
+        recCtx.restore();
+    }
+
+    btnStartCam.addEventListener("click", async () => {
+        btnStartCam.disabled = true;
+        captureStatus.textContent = "正在載入 MediaPipe 手勢模型與鏡頭…";
+        try {
+            if (!recRecognizer) {
+                const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+                recRecognizer = await GestureRecognizer.createFromOptions(vision, {
+                    baseOptions: {
+                        modelAssetPath: "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task",
+                        delegate: "GPU"
+                    },
+                    runningMode: "VIDEO",
+                    numHands: 1
+                });
+            }
+            recStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+            recVideo.srcObject = recStream;
+            await recVideo.play();
+            recCanvas.width = recVideo.videoWidth || 480;
+            recCanvas.height = recVideo.videoHeight || 360;
+            btnCapture.disabled = false;
+            captureStatus.textContent = "鏡頭已開啟！請比出標準手勢並點擊「擷取標準手勢」";
+
+            const tick = () => {
+                if (!recStream) return;
+                recCtx.drawImage(recVideo, 0, 0, recCanvas.width, recCanvas.height);
+                const res = recRecognizer.recognizeForVideo(recVideo, performance.now());
+                if (res.landmarks && res.landmarks.length > 0) {
+                    latestLandmarks = res.landmarks[0];
+                    drawRecSkeleton(latestLandmarks);
+                } else {
+                    latestLandmarks = null;
+                }
+                requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+        } catch (e) {
+            console.error(e);
+            captureStatus.textContent = "鏡頭開啟失敗，請確認瀏覽器權限";
+            btnStartCam.disabled = false;
+        }
+    });
+
+    btnCapture.addEventListener("click", () => {
+        if (!latestLandmarks) {
+            alert("目前畫面中沒有偵測到手部骨架，請把手放進鏡頭中央再按一次！");
+            return;
+        }
+        capturedNormalizedPose = normalizeLandmarks(latestLandmarks);
+        btnSaveGesture.disabled = false;
+        captureStatus.innerHTML = `<span style="color:var(--mint); font-weight:700;">✔ 已成功擷取 21 個手部關節座標！請填寫右側資訊後儲存</span>`;
+    });
+
+    btnSaveGesture.addEventListener("click", async () => {
+        const name = document.getElementById("new-gesture-name").value.trim();
+        if (!name) { alert("請輸入手勢名稱！"); return; }
+        if (!capturedNormalizedPose) { alert("請先擷取標準手勢骨架！"); return; }
+
+        btnSaveGesture.disabled = true;
+        btnSaveGesture.textContent = "正在儲存至雲端…";
+
+        try {
+            const stepsRaw = document.getElementById("new-gesture-steps").value.trim();
+            const steps = stepsRaw ? stepsRaw.split(/[,，]/).map(s => s.trim()).filter(Boolean) : ["看示範動作", "跟著擺出一樣的手勢"];
+            await addCustomGesture({
+                name,
+                emoji: document.getElementById("new-gesture-emoji").value.trim() || "✨",
+                ot_goal: document.getElementById("new-gesture-goal").value.trim() || "自訂手部動作訓練",
+                hint: document.getElementById("new-gesture-hint").value.trim() || "跟著示範擺出一樣的手勢喔",
+                steps,
+                landmarks: capturedNormalizedPose
+            });
+
+            alert(`已成功新增「${name}」！兒童端重新整理後即可練習此手勢。`);
+            document.getElementById("new-gesture-name").value = "";
+            document.getElementById("new-gesture-goal").value = "";
+            document.getElementById("new-gesture-hint").value = "";
+            document.getElementById("new-gesture-steps").value = "";
+            capturedNormalizedPose = null;
+            captureStatus.textContent = "儲存完成！可繼續錄製下一個手勢";
+            loadCustomGestureList();
+        } catch (e) {
+            alert("儲存失敗，請檢查 Firebase Rules 是否已發布");
+        } finally {
+            btnSaveGesture.textContent = "儲存手勢並同步至兒童端 ☁️";
+        }
+    });
+
+    async function loadCustomGestureList() {
+        const listEl = document.getElementById("custom-gesture-list");
+        const list = await fetchCustomGestures();
+        if (list.length === 0) {
+            listEl.innerHTML = `<div style="color:var(--dim); font-size:13px;">目前尚無自訂手勢（預設 5 個基礎手勢仍會正常運作）</div>`;
+            return;
+        }
+        listEl.innerHTML = list.map(g => `
+            <div class="custom-item">
+                <div class="custom-item-info">
+                    <span class="custom-item-emoji">${g.emoji}</span>
+                    <div>
+                        <div class="custom-item-name">${g.name}</div>
+                        <div class="custom-item-goal">${g.ot_goal}</div>
+                    </div>
+                </div>
+                <button class="btn-danger" data-id="${g.docId}" data-name="${g.name}">刪除</button>
+            </div>
+        `).join("");
+
+        listEl.querySelectorAll(".btn-danger").forEach(btn => {
+            btn.addEventListener("click", async () => {
+                if (!confirm(`確定要刪除自訂手勢「${btn.dataset.name}」嗎？`)) return;
+                await deleteCustomGesture(btn.dataset.id);
+                loadCustomGestureList();
+            });
+        });
+    }
+
     loadBtn.addEventListener("click", loadData);
     userFilter.addEventListener("keydown", (e) => { if (e.key === "Enter") loadData(); });
-    window.addEventListener("load", loadData);
+    window.addEventListener("load", () => {
+        loadData();
+        loadCustomGestureList();
+    });
 </script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 import { GestureRecognizer, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 import { resetRecordState, markHintTriggered, onGestureSuccess, onGestureSkipped, setCurrentUserId } from "./script.js";
+import { fetchCustomGestures } from "./firebase-db.js";
 
 /* ---------------- PWA: register service worker ---------------- */
 if ('serviceWorker' in navigator) {
@@ -171,6 +172,30 @@ function loadProgress(){
 }
 loadProgress();
 
+// 啟動時從 Firestore 載入治療師新增的自訂手勢，合併至 MISSIONS
+async function syncCustomMissionsFromCloud() {
+  const customList = await fetchCustomGestures();
+  customList.forEach((cg, idx) => {
+    MISSIONS.push({
+      id: 100 + idx + 1,
+      name: cg.name,
+      otTag: cg.ot_goal || '治療師自訂手勢',
+      gesture: 'CUSTOM_LANDMARKS',
+      customLandmarks: cg.landmarks,
+      glyph: cg.emoji || '✨',
+      animal: cg.emoji || '🌟',
+      title: `太厲害了！完成「${cg.name}」`,
+      lead: `你成功做出了治療師設計的「${cg.name}」，繼續保持喔！`,
+      demoHint: cg.hint || '跟著示範擺出一樣的手勢喔',
+      tip: `可輕握孩子的手腕，協助他擺出「${cg.name}」的姿勢。`,
+      demo: { type: 'custom', landmarks: cg.landmarks },
+      steps: (cg.steps && cg.steps.length) ? cg.steps : ['看示範動作', '跟著擺出一樣的手勢'],
+      hints: [cg.hint || '跟著左下角小示範窗一起做喔', '調整一下手指的位置，再試試看']
+    });
+  });
+}
+syncCustomMissionsFromCloud();
+
 /* ---------------- 示範動畫 ---------------- */
 const DEG = Math.PI / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -268,6 +293,36 @@ const DEMO_CYCLE_MS = 3400;
 function renderDemo(ctx, H, m, t){
   ctx.clearRect(0, 0, H, H);
   const k = holdCurve((t % DEMO_CYCLE_MS) / DEMO_CYCLE_MS);
+
+  // 若為治療師自訂錄製的手勢，直接繪製標準化後的 21 個關節骨架
+  if (m.demo.type === 'custom' && Array.isArray(m.demo.landmarks)) {
+    const pulse = 0.92 + 0.08 * k;
+    const scale = H * 0.34 * pulse;
+    const ox = H * 0.5, oy = H * 0.78;
+    const pts = m.demo.landmarks.map(p => [ox + p.x * scale, oy + p.y * scale]);
+
+    if (k > 0.8) glow(ctx, H/2, H*0.48, H*0.44, 0.18);
+    ctx.save();
+    ctx.strokeStyle = DEMO_CREAM;
+    ctx.lineWidth = Math.max(2, H * 0.015);
+    ctx.lineCap = 'round';
+    for (const [a, b] of HAND_CONNECTIONS) {
+      ctx.beginPath();
+      ctx.moveTo(pts[a][0], pts[a][1]);
+      ctx.lineTo(pts[b][0], pts[b][1]);
+      ctx.stroke();
+    }
+    pts.forEach((p, i) => {
+      const tip = [4, 8, 12, 16, 20].includes(i);
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], H * (tip ? 0.026 : 0.015), 0, Math.PI * 2);
+      ctx.fillStyle = tip ? DEMO_GOLD : DEMO_CREAM;
+      ctx.fill();
+    });
+    ctx.restore();
+    return;
+  }
+
   const lm = handLandmarks(lerpPose(HAND_POSES.relaxed, HAND_POSES[m.demo.pose], k));
   if(k === 1) glow(ctx, H/2, H*0.48, H*0.44, 0.16 + 0.05 * Math.sin(t / 180));
   drawHandFigure(ctx, lm, { ox:H/2, oy:H*0.90, scale:H*0.34, rot:0, mirror:false }, H);
@@ -729,11 +784,56 @@ function loop(){
   }
 }
 
+// 計算即時手部關節與標準樣本的餘弦相似度 (0 ~ 1)
+function calcPoseSimilarity(liveLms, targetNormLms) {
+  const wrist = liveLms[0];
+  const mcp9 = liveLms[9];
+  const scale = Math.hypot(mcp9.x - wrist.x, mcp9.y - wrist.y, (mcp9.z || 0) - (wrist.z || 0)) || 1;
+  const liveNorm = liveLms.map(pt => ({
+    x: (pt.x - wrist.x) / scale,
+    y: (pt.y - wrist.y) / scale,
+    z: ((pt.z || 0) - (wrist.z || 0)) / scale
+  }));
+
+  const simWithMirror = (mirrorX) => {
+    let dot = 0, normA = 0, normB = 0;
+    for (let i = 1; i < 21; i++) {
+      const ax = mirrorX ? -liveNorm[i].x : liveNorm[i].x;
+      const ay = liveNorm[i].y;
+      const bx = targetNormLms[i].x;
+      const by = targetNormLms[i].y;
+      dot += ax * bx + ay * by;
+      normA += ax * ax + ay * ay;
+      normB += bx * bx + by * by;
+    }
+    return dot / (Math.sqrt(normA) * Math.sqrt(normB) || 1);
+  };
+
+  // 同時比對正常方向與左右鏡像，讓孩子用左手或右手都能順利完成
+  return Math.max(0, simWithMirror(false), simWithMirror(true));
+}
+
 function detectHandFrame(now){
   const res = gestureRecognizer.recognizeForVideo(video, now);
   lastHandLms = (res.landmarks && res.landmarks.length > 0) ? res.landmarks : null;
   if(lastHandLms) lastSeenAt = now;
 
+  // 1. 若為治療師自訂手勢，改用 21 個關節向量相似度比對
+  if (currentMission.gesture === 'CUSTOM_LANDMARKS' && currentMission.customLandmarks) {
+    if (!lastHandLms) {
+      currentMatchScore = 0;
+      return false;
+    }
+    const sim = calcPoseSimilarity(lastHandLms[0], currentMission.customLandmarks);
+    const CUSTOM_THRESHOLD = 0.86; // 相似度達 86% 以上算達標
+    // 換算成與 SCORE_THRESHOLD 相同比例，讓外圍光環發亮效果同步運作
+    currentMatchScore = sim >= CUSTOM_THRESHOLD
+      ? SCORE_THRESHOLD + 0.1
+      : Math.max(0, (sim - 0.5) / (CUSTOM_THRESHOLD - 0.5)) * SCORE_THRESHOLD;
+    return sim >= CUSTOM_THRESHOLD;
+  }
+
+  // 2. 預設 5 個內建手勢
   let targetScore = 0;
   if(res.gestures && res.gestures.length > 0){
     const targetCandidate = res.gestures[0].find(g => g.categoryName === currentMission.gesture);
