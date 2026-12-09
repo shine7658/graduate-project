@@ -3,15 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>手影小任務｜早療手勢練習</title>
+<title>Shadow Quest｜手影小任務</title>
 
-<!-- PWA basics -->
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0D1424">
+<meta name="theme-color" content="#1E293B">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="手影小任務">
+<meta name="apple-mobile-web-app-title" content="Shadow Quest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
 
@@ -19,21 +18,20 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 
-<!-- 引入獨立的 CSS 樣式表 -->
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <canvas id="stars"></canvas>
-<button class="sound-toggle" id="sound-toggle">🔊</button>
+<button class="sound-toggle" id="sound-toggle" title="聲音開關">🔊</button>
 
 <div id="app">
 
   <!-- START -->
   <section id="screen-start" class="screen active">
     <div class="torch"><div class="beam"></div><div class="glyph">🔦</div></div>
-    <div class="eyebrow">手影小任務・早療版</div>
+    <div class="eyebrow">SHADOW QUEST・早療手影冒險</div>
     <h1 class="title">跟著<span class="accent">手影</span>學手勢</h1>
-    <p class="lead">先看示範，再照著鏡子模仿。一次只練一個手勢，做到就有星星鼓勵！</p>
+    <p class="lead">先看示範，再照著取景框裡發光的手影模仿。擺出正確動作就能收集星星！</p>
 
     <div class="id-input-row">
       <input 
@@ -44,7 +42,7 @@
       <button type="button" class="btn-clear-id" id="btn-clear-id" title="切換其他小朋友">✕</button>
     </div>
 
-    <button class="btn-primary" id="btn-enter">開始</button>
+    <button class="btn-primary" id="btn-enter">開始冒險</button>
   </section>
 
   <!-- DEMO -->
@@ -63,49 +61,89 @@
     </div>
   </section>
 
-  <!-- PLAY -->
+  <!-- PLAY: Shadow Quest UI -->
   <section id="screen-play" class="screen">
-    <div class="stage-wrap">
-      <video id="video" autoplay playsinline muted></video>
-      <canvas id="cam-canvas"></canvas>
-
-      <div class="play-topbar">
-        <button class="icon-btn" id="btn-exit-play">✕</button>
-        <div class="target-pill"><span class="glyph" id="target-glyph">🖐️</span><span id="target-name">目標手勢</span></div>
-        <button class="icon-btn" id="btn-see-demo-again">👀</button>
-      </div>
-
-      <div class="hint-banner" id="hint-banner">
-        <div class="hint-title" id="hint-title">小提示</div>
-        <div class="hint-text" id="hint-text">請家長輕輕引導孩子的手，一起完成手勢吧</div>
-        <button id="hint-back-demo">再看一次示範</button>
-        <button id="hint-skip-mission">先跳過這題 ⏭</button>
-      </div>
-
-      <div class="mini-demo" id="mini-demo-wrap">
-        <canvas id="mini-demo"></canvas>
-        <div class="cap">跟我做</div>
-      </div>
-
-      <button class="skeleton-toggle" id="btn-skeleton-toggle" title="顯示/隱藏手部骨架">✋</button>
-
-      <div class="status-banner">
-        <div class="msg" id="play-msg">把手放進畫面裡，跟著做做看</div>
-        <div class="hold-ring-wrap">
-          <svg class="hold-ring" viewBox="0 0 44 44">
-            <circle class="bg" cx="22" cy="22" r="18" fill="none" stroke-width="4"/>
-            <circle class="fg" id="hold-ring-fg" cx="22" cy="22" r="18" fill="none" stroke-width="4"
-              stroke-dasharray="113" stroke-dashoffset="113" transform="rotate(-90 22 22)"/>
-          </svg>
+    <div class="sq-shell">
+      
+      <!-- Top Header: Back Button + Stage Title + Timer -->
+      <header class="sq-header">
+        <button class="sq-back-btn" id="btn-exit-play" aria-label="返回">←</button>
+        <div class="sq-stage-info">
+          <div class="sq-brand">SHADOW QUEST</div>
+          <h2 class="sq-stage-title" id="sq-stage-title">Level 1: 招手掰掰</h2>
         </div>
-      </div>
+        <div class="sq-timer-pill" id="sq-timer">⏱ 00:00</div>
+      </header>
 
-      <div class="loading-overlay" id="loading-overlay">
-        <div class="spinner" id="loading-spinner"></div>
-        <div class="eyebrow" style="margin-bottom:0">準備中</div>
-        <div class="small" id="loading-text">正在開啟鏡頭與載入手勢辨識模型，第一次載入約需幾秒鐘…</div>
-        <button class="btn-primary" id="btn-retry" style="display:none">再試一次</button>
-      </div>
+      <!-- Main Center Area: Camera Viewfinder with Glowing Yellow Hand Silhouette Overlay -->
+      <main class="sq-viewfinder-wrap">
+        <div class="sq-viewfinder" id="sq-viewfinder">
+          <video id="video" autoplay playsinline muted></video>
+          <canvas id="cam-canvas"></canvas>
+
+          <!-- Viewfinder Corner Brackets -->
+          <span class="vf-corner tl"></span>
+          <span class="vf-corner tr"></span>
+          <span class="vf-corner bl"></span>
+          <span class="vf-corner br"></span>
+
+          <!-- Top-right quick tools inside viewfinder -->
+          <div class="vf-tools">
+            <button class="vf-tool-btn" id="btn-see-demo-again" title="再看一次示範">👀 示範</button>
+            <button class="vf-tool-btn" id="btn-skeleton-toggle" title="顯示/隱藏發光手影引導">✨ 引導</button>
+          </div>
+
+          <!-- Status speech bubble -->
+          <div class="sq-status-chip" id="play-msg">把手放進框框裡，對準黃色手影！</div>
+
+          <!-- Progressive Hint Banner -->
+          <div class="hint-banner" id="hint-banner">
+            <div class="hint-title" id="hint-title">小提示</div>
+            <div class="hint-text" id="hint-text">請家長輕輕引導孩子的手，一起完成手勢吧</div>
+            <div class="hint-btns">
+              <button id="hint-back-demo">再看一次示範</button>
+              <button id="hint-skip-mission">先跳過這題 ⏭</button>
+            </div>
+          </div>
+
+          <!-- Mini Live Reference -->
+          <div class="mini-demo" id="mini-demo-wrap">
+            <canvas id="mini-demo"></canvas>
+            <div class="cap">跟我做</div>
+          </div>
+
+          <!-- Loading Overlay -->
+          <div class="loading-overlay" id="loading-overlay">
+            <div class="spinner" id="loading-spinner"></div>
+            <div class="eyebrow" style="margin-bottom:0">準備鏡頭中</div>
+            <div class="small" id="loading-text">正在開啟鏡頭與載入手勢辨識模型，第一次載入約需幾秒鐘…</div>
+            <button class="btn-primary" id="btn-retry" style="display:none">再試一次</button>
+          </div>
+        </div>
+      </main>
+
+      <!-- Bottom Section: Progress Bar + Hint Button + Capture Action Button -->
+      <footer class="sq-bottom-dock">
+        <div class="sq-progress-row">
+          <span class="sq-progress-label">手影契合進度</span>
+          <span class="sq-progress-pct" id="sq-progress-pct">0%</span>
+        </div>
+        <div class="sq-progress-track">
+          <div class="sq-progress-fill" id="sq-progress-fill" style="width: 0%;"></div>
+        </div>
+
+        <div class="sq-action-row">
+          <button type="button" class="sq-btn-hint" id="btn-manual-hint">
+            <span class="btn-ico">💡</span>
+            <span>Hint 提示</span>
+          </button>
+          <button type="button" class="sq-btn-capture" id="btn-capture-action">
+            <span class="btn-ico">📸</span>
+            <span>Capture 完成</span>
+          </button>
+        </div>
+      </footer>
+
     </div>
   </section>
 
@@ -113,20 +151,20 @@
   <section id="screen-success" class="screen">
     <div class="burst-layer" id="burst-layer"></div>
     <div class="torch"><div class="beam"></div><div class="glyph" id="success-glyph">🐘</div></div>
-    <div class="eyebrow">做到了</div>
+    <div class="eyebrow">STAGE CLEAR!</div>
     <h1 class="title" id="success-title">手影變出來了！</h1>
     <p class="lead" id="success-lead">你成功擺出了這個手勢，太棒了！</p>
     <div class="star-count" id="success-star-count">⭐ 已點亮 1 / 5 顆星星</div>
-    <button class="btn-primary" id="btn-next-mission">繼續下一個</button>
+    <button class="btn-primary" id="btn-next-mission">繼續下一關</button>
   </section>
 
   <!-- COMPLETE -->
   <section id="screen-complete" class="screen">
     <div class="burst-layer" id="burst-layer-2"></div>
     <div class="torch"><div class="beam"></div><div class="glyph">🌟</div></div>
-    <div class="eyebrow">全部完成</div>
-    <h1 class="title">五個手勢都學會了！</h1>
-    <p class="lead">今天練習得很棒，休息一下，下次可以再複習一次。</p>
+    <div class="eyebrow">ALL QUESTS COMPLETE!</div>
+    <h1 class="title">所有手影關卡都過關了！</h1>
+    <p class="lead">今天練習得很棒，休息一下，下次可以再來挑戰！</p>
     <button class="btn-primary" id="btn-restart">重新開始</button>
     <button class="btn-ghost" id="btn-complete-to-parent">查看家長紀錄</button>
   </section>
@@ -141,35 +179,21 @@
         <b>把握時機：</b>盡量在孩子平靜、專注時練習，避免勉強孩子在情緒不佳時進行。
       </div>
 
-      <div class="parent-section-title">App 的教學流程與提示機制</div>
-      <div class="log-list" style="line-height:1.9">
-        <b style="color:var(--cream)">① 先示範：</b>每個手勢都會先用骨架動畫做一次標準動作並念出說明，看完一輪才能按「換我試試看」。<br>
-        <b style="color:var(--cream)">② 邊做邊對照：</b>練習時左下角有「跟我做」小示範窗，孩子可以一邊看一邊模仿。<br>
-        <b style="color:var(--cream)">③ 太久沒成功會漸進提示：</b><br>
-         ‧ 約 8 秒：一句簡單提示（會念出來），小示範窗放大閃爍<br>
-         ‧ 約 18 秒：更具體的調整說明，並出現「再看一次示範」<br>
-         ‧ 約 30 秒：顯示家長引導方式（手把手協助）<br>
-         ‧ 若鏡頭看不到手，提示會改成「怎麼讓我看到你的手」（把手舉到圈圈裡）<br>
-        孩子一做對，提示就會收起來並重新計時。
-      </div>
-
-      <div class="parent-section-title">五個手勢與引導技巧</div>
+      <div class="parent-section-title">選擇練習關卡</div>
       <div class="mission-grid" id="parent-mission-grid"></div>
 
       <div class="parent-section-title">今日紀錄</div>
       <div class="log-list" id="parent-log">尚未開始練習</div>
 
       <button class="btn-secondary" id="btn-parent-back" style="align-self:center;display:block;margin:22px auto 0;">回到孩子畫面</button>
-      <a href="admin.html" target="_blank" class="btn-secondary" style="display:block;text-align:center;text-decoration:none;margin:16px auto 0;">開啟雲端療程紀錄 ↗</a>
+      <a href="admin.html" target="_blank" class="btn-secondary" style="display:block;text-align:center;text-decoration:none;margin:16px auto 0;">開啟雲端療程紀錄與新增手勢 ↗</a>
       <button class="btn-ghost" id="btn-clear-log" style="display:block;margin:10px auto 0;">清除所有練習紀錄</button>
     </div>
   </section>
 
 </div>
 <a class="corner-link" id="btn-open-parent">👪 長按進入家長模式</a>
-<div class="footer-note">示範教材・靈感參考兒童職能治療手勢介入與手影遊戲・使用 MediaPipe 手勢辨識</div>
 
-<!-- 引入獨立的 JavaScript 主程式 -->
 <script type="module" src="app.js"></script>
 </body>
 </html>
