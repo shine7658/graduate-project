@@ -9,7 +9,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-/* ---------------- 閒置時預先載入手勢模型：第一次按「換我試試看」不用再等，也順便存進離線快取 ---------------- */
 function preloadModelsWhenIdle(){
   const conn = navigator.connection;
   if(conn && (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || ''))) return;
@@ -28,7 +27,7 @@ addEventListener('resize', sizeStars);
 const starField = Array.from({length:70}, () => ({ x: Math.random(), y: Math.random(), r: Math.random()*1.4+0.3, tw: Math.random()*Math.PI*2 }));
 function drawStars(t){
   sctx.clearRect(0,0,starsCanvas.width, starsCanvas.height);
-  sctx.fillStyle = '#FDF6E8';
+  sctx.fillStyle = '#FDE68A';
   for(const s of starField){
     const alpha = 0.25 + 0.55*Math.abs(Math.sin(t/1400 + s.tw));
     sctx.globalAlpha = alpha;
@@ -113,7 +112,7 @@ const HAND_CONNECTIONS = [
   [13,17],[17,18],[18,19],[19,20],
   [0,17]
 ];
-let showSkeleton = true;
+let showGuideOverlay = true;
 
 /* ---------------- mission data ---------------- */
 const MISSIONS = [
@@ -121,7 +120,7 @@ const MISSIONS = [
     title:'大象耳朵飛起來', lead:'你張開手掌，就像大象揮動大耳朵，可以用來說「掰掰」或「不要」喔。',
     demoHint:'張開手掌，輕輕搖一搖', tip:'可輕握孩子的手腕，帶他張開手掌揮一揮，成功立刻稱讚他。',
     demo:{ type:'static', pose:'Open_Palm' }, steps:['手掌打開','五指張開'],
-    hints:['把手掌打開，五根手指都張開喔','手舉高一點，手掌對著鏡頭'] },
+    hints:['把手掌打開，五根手指都張開喔','手舉高一點，對準黃色手影輪廓'] },
   { id:2, name:'指指看', otTag:'指物（要求關注）', gesture:'Pointing_Up', glyph:'☝️', animal:'🐦',
     title:'小鳥啄米指指手', lead:'伸出食指指向東西，是寶寶最早學會表達需求的手勢之一。',
     demoHint:'伸出一根手指指指看', tip:'牽著孩子的手，帶他伸出食指指向他想要的物品。',
@@ -186,17 +185,57 @@ async function syncCustomMissionsFromCloud() {
       animal: cg.emoji || '🌟',
       title: `太厲害了！完成「${cg.name}」`,
       lead: `你成功做出了治療師設計的「${cg.name}」，繼續保持喔！`,
-      demoHint: cg.hint || '跟著示範擺出一樣的手勢喔',
+      demoHint: cg.hint || '跟著發光手影輪廓擺出一樣的姿勢',
       tip: `可輕握孩子的手腕，協助他擺出「${cg.name}」的姿勢。`,
       demo: { type: 'custom', landmarks: cg.landmarks },
-      steps: (cg.steps && cg.steps.length) ? cg.steps : ['看示範動作', '跟著擺出一樣的手勢'],
-      hints: [cg.hint || '跟著左下角小示範窗一起做喔', '調整一下手指的位置，再試試看']
+      steps: (cg.steps && cg.steps.length) ? cg.steps : ['看發光手影', '跟著擺出一樣的手勢'],
+      hints: [cg.hint || '對準畫面中央的發光手影輪廓喔', '調整一下手指的位置，再試試看']
     });
   });
+  if (screens['screen-levels']?.classList.contains('active')) {
+    renderLevelGrid();
+  }
 }
 syncCustomMissionsFromCloud();
 
-/* ---------------- 示範動畫 ---------------- */
+/* ---------------- 自由選關地圖 ---------------- */
+function renderLevelGrid() {
+  const grid = document.getElementById('levels-grid');
+  const badge = document.getElementById('levels-star-badge');
+  if (!grid) return;
+
+  if (badge) {
+    badge.textContent = `⭐ ${starsEarned.size} / ${MISSIONS.length}`;
+  }
+
+  grid.innerHTML = '';
+  MISSIONS.forEach((m, idx) => {
+    const isCleared = starsEarned.has(m.id);
+    const isCustom = m.gesture === 'CUSTOM_LANDMARKS';
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'level-card' + (isCleared ? ' cleared' : '');
+    card.innerHTML = `
+      <div class="level-card-top">
+        <span class="level-num">Level ${idx + 1}</span>
+        <span class="level-star">⭐</span>
+      </div>
+      <div class="level-glyph">${m.glyph}</div>
+      <div class="level-name">${m.name}</div>
+      <div class="level-tag">${m.otTag}</div>
+      ${isCustom ? '<span class="level-custom-pill">✨ 治療師自訂</span>' : ''}
+    `;
+    card.onclick = () => goToDemo(idx);
+    grid.appendChild(card);
+  });
+}
+
+function openLevelSelect() {
+  renderLevelGrid();
+  showScreen('screen-levels');
+}
+
+/* ---------------- 示範動畫與發光手影輪廓繪製 ---------------- */
 const DEG = Math.PI / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
 const easeInOut = (t) => t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2) / 2;
@@ -242,19 +281,39 @@ function lerpPose(a, b, t){
 
 const PALM_OUTLINE = [[-0.32,0.05],[-0.44,-0.25],[-0.56,-1.00],[-0.17,-1.12],[0.16,-1.06],[0.52,-0.90],[0.34,0.05]];
 const FINGER_WIDTH = [0.20, 0.21, 0.20, 0.17];
-const SIL_FILL = '#3F5088', SIL_EDGE = '#8FA0D6';
-const DEMO_CREAM = 'rgba(253,246,232,0.92)';
-const DEMO_GOLD  = 'rgba(245,169,63,1)';
+const SIL_FILL = '#334155', SIL_EDGE = '#FBBF24';
+const DEMO_CREAM = 'rgba(248,250,252,0.92)';
+const DEMO_GOLD  = '#FBBF24';
 
 function tx(p, pl){
   const X = pl.mirror ? -p[0] : p[0], c = Math.cos(pl.rot || 0), s = Math.sin(pl.rot || 0);
   return [pl.ox + (X * c - p[1] * s) * pl.scale, pl.oy + (X * s + p[1] * c) * pl.scale];
 }
-function drawHandFigure(ctx, lm, pl, H){
+function drawHandFigure(ctx, lm, pl, H, silhouetteOnly = false){
   const palm = PALM_OUTLINE.map(p => tx(p, pl));
   const strokes = FINGER_NAMES.map((n, i) => ({ pts:[5+i*4, 6+i*4, 7+i*4, 8+i*4].map(k => tx(lm[k], pl)), w:FINGER_WIDTH[i] * pl.scale }));
   strokes.push({ pts:[1, 2, 3, 4].map(k => tx(lm[k], pl)), w:0.28 * pl.scale });
   const path = (pts, close) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); if(close) ctx.closePath(); };
+
+  if (silhouetteOnly) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(251, 191, 36, 0.95)';
+    ctx.shadowBlur = 22;
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 0.16 * pl.scale;
+    path(palm, true); ctx.fill(); ctx.stroke();
+    for(const s of strokes){
+      ctx.lineWidth = s.w;
+      path(s.pts, false);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
   const pass = (extra, color) => {
     ctx.save();
     ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -278,7 +337,7 @@ function drawHandFigure(ctx, lm, pl, H){
 }
 function glow(ctx, x, y, r, alpha){
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, `rgba(245,169,63,${alpha})`); g.addColorStop(1, 'rgba(245,169,63,0)');
+  g.addColorStop(0, `rgba(251,191,36,${alpha})`); g.addColorStop(1, 'rgba(251,191,36,0)');
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
 }
 
@@ -294,14 +353,13 @@ function renderDemo(ctx, H, m, t){
   ctx.clearRect(0, 0, H, H);
   const k = holdCurve((t % DEMO_CYCLE_MS) / DEMO_CYCLE_MS);
 
-  // 若為治療師自訂錄製的手勢，直接繪製標準化後的 21 個關節骨架
   if (m.demo.type === 'custom' && Array.isArray(m.demo.landmarks)) {
     const pulse = 0.92 + 0.08 * k;
     const scale = H * 0.34 * pulse;
     const ox = H * 0.5, oy = H * 0.78;
     const pts = m.demo.landmarks.map(p => [ox + p.x * scale, oy + p.y * scale]);
 
-    if (k > 0.8) glow(ctx, H/2, H*0.48, H*0.44, 0.18);
+    if (k > 0.8) glow(ctx, H/2, H*0.48, H*0.44, 0.2);
     ctx.save();
     ctx.strokeStyle = DEMO_CREAM;
     ctx.lineWidth = Math.max(2, H * 0.015);
@@ -324,8 +382,8 @@ function renderDemo(ctx, H, m, t){
   }
 
   const lm = handLandmarks(lerpPose(HAND_POSES.relaxed, HAND_POSES[m.demo.pose], k));
-  if(k === 1) glow(ctx, H/2, H*0.48, H*0.44, 0.16 + 0.05 * Math.sin(t / 180));
-  drawHandFigure(ctx, lm, { ox:H/2, oy:H*0.90, scale:H*0.34, rot:0, mirror:false }, H);
+  if(k === 1) glow(ctx, H/2, H*0.48, H*0.44, 0.18 + 0.05 * Math.sin(t / 180));
+  drawHandFigure(ctx, lm, { ox:H/2, oy:H*0.90, scale:H*0.34, rot:0, mirror:false }, H, false);
 }
 
 const demoCanvasBig  = document.getElementById('demo-canvas');
@@ -340,7 +398,7 @@ function setDemoTarget(canvas, mission){
   demoMission = mission || null;
   if(!demoCanvas) return;
   const dpr = window.devicePixelRatio || 1;
-  const css = Math.round(demoCanvas.getBoundingClientRect().width) || demoCanvas.clientWidth || 96;
+  const css = Math.round(demoCanvas.getBoundingClientRect().width) || demoCanvas.clientWidth || 64;
   demoSize = css;
   demoCanvas.width = Math.round(css * dpr); demoCanvas.height = Math.round(css * dpr);
   demoCtx = demoCanvas.getContext('2d');
@@ -365,6 +423,7 @@ document.querySelectorAll('.screen').forEach(s => screens[s.id] = s);
 function showScreen(id){
   Object.values(screens).forEach(s => s.classList.remove('active'));
   screens[id].classList.add('active');
+  document.body.classList.toggle('in-play', id === 'screen-play');
   if(id !== 'screen-play') stopCamera();
   if(id === 'screen-demo') setDemoTarget(demoCanvasBig, MISSIONS[currentIndex]);
   else if(id === 'screen-play') setDemoTarget(demoCanvasMini, currentMission);
@@ -385,16 +444,16 @@ document.getElementById('btn-enter').onclick = () => {
     return;
   }
   setCurrentUserId(val);
-  goToDemo(currentIndex);
+  openLevelSelect();
 };
-// 切換個案清空按鈕
 document.getElementById('btn-clear-id').onclick = () => {
   childIdInput.value = '';
   localStorage.removeItem('current_child_id');
   childIdInput.focus();
 };
+document.getElementById('btn-levels-back').onclick = () => showScreen('screen-start');
+document.getElementById('btn-success-levels').onclick = () => openLevelSelect();
 
-// 跳過按鈕事件改為：
 document.getElementById('hint-skip-mission').onclick = () => {
   onGestureSkipped(currentMission.id, currentMission.name);
   stopCamera();
@@ -427,7 +486,7 @@ document.getElementById('btn-complete-to-parent').onclick = openParentPanel;
 document.getElementById('btn-restart').onclick = () => {
   starsEarned = new Set(); currentIndex = 0;
   saveProgress();
-  showScreen('screen-start');
+  openLevelSelect();
 };
 document.getElementById('btn-clear-log').onclick = () => {
   if(!confirm('確定要清除所有練習紀錄與星星嗎？此動作無法復原。')) return;
@@ -523,11 +582,11 @@ function renderParentPanel(){
     const todayHtml = today.length
       ? today.map(l => `<span class="ok">✔</span> ${l.name} ${l.time.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})}`).join('<br>')
       : '今天還沒有練習';
-    logEl.innerHTML = `${todayHtml}<br><br><span style="color:var(--gold-soft)">累計：共完成 ${sessionLog.length} 次練習，分佈在 ${days} 天</span>`;
+    logEl.innerHTML = `${todayHtml}<br><br><span style="color:var(--gold-glow)">累計：共完成 ${sessionLog.length} 次練習，分佈在 ${days} 天</span>`;
   }
 }
 
-/* ---------------- camera + gesture recognition ---------------- */
+/* ---------------- camera + Shadow Quest gameplay ---------------- */
 const video = document.getElementById('video');
 const camCanvas = document.getElementById('cam-canvas');
 const camCtx = camCanvas.getContext('2d');
@@ -536,6 +595,10 @@ const loadingText = document.getElementById('loading-text');
 const loadingSpinner = document.getElementById('loading-spinner');
 const btnRetry = document.getElementById('btn-retry');
 const hintBanner = document.getElementById('hint-banner');
+const viewfinderEl = document.getElementById('sq-viewfinder');
+const timerEl = document.getElementById('sq-timer');
+const progressFillEl = document.getElementById('sq-progress-fill');
+const progressPctEl = document.getElementById('sq-progress-pct');
 
 let gestureRecognizer = null;
 let recognizerLoading = null;
@@ -543,15 +606,51 @@ let rafId = null;
 let stream = null;
 let holdStart = null;
 let currentMission = null;
+let missionStartTime = 0;
+let timerInterval = null;
 const HOLD_MS = 1000;
 const SCORE_THRESHOLD = 0.42;
 
 btnRetry.onclick = () => startCamera();
-document.getElementById('btn-exit-play').onclick = () => showScreen('screen-start');
+document.getElementById('btn-exit-play').onclick = () => openLevelSelect();
 document.getElementById('btn-skeleton-toggle').onclick = (e) => {
-  showSkeleton = !showSkeleton;
-  e.currentTarget.classList.toggle('off', !showSkeleton);
+  showGuideOverlay = !showGuideOverlay;
+  e.currentTarget.classList.toggle('off', !showGuideOverlay);
 };
+
+// 底部 Hint 按鈕：立即觸發提示與語音引導
+document.getElementById('btn-manual-hint').onclick = () => {
+  if (!currentMission) return;
+  markHintTriggered();
+  const text = currentMission.hints[0] || currentMission.demoHint;
+  hintTitleEl.textContent = '小提示';
+  hintTextEl.textContent = text;
+  hintBanner.classList.add('show');
+  miniDemoWrap.classList.add('attention');
+  speak(text);
+};
+
+// 底部 Capture 按鈕：立即判定完成該關卡
+document.getElementById('btn-capture-action').onclick = () => {
+  if (!currentMission) return;
+  onMissionSuccess();
+};
+
+function startStageTimer() {
+  stopStageTimer();
+  missionStartTime = Date.now();
+  timerEl.textContent = '⏱ 00:00';
+  timerInterval = setInterval(() => {
+    const sec = Math.floor((Date.now() - missionStartTime) / 1000);
+    const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+    const ss = String(sec % 60).padStart(2, '0');
+    timerEl.textContent = `⏱ ${mm}:${ss}`;
+  }, 500);
+}
+function stopStageTimer() {
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = null;
+}
 
 const GESTURE_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task";
 const WASM_URL          = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
@@ -594,12 +693,12 @@ function startMission(m){
   currentMission = m;
   currentMatchScore = 0;
   resetRecordState();
-  document.getElementById('target-glyph').textContent = m.glyph;
-  document.getElementById('target-name').textContent = m.name;
-  setMsg('把手放進畫面裡，跟著做做看');
+  document.getElementById('sq-stage-title').textContent = `Level ${currentIndex + 1}: ${m.name}`;
+  setMsg('把手放進框框裡，對準黃色手影！');
   hideHint();
   setHoldProgress(0);
   showScreen('screen-play');
+  startStageTimer();
   startCamera();
 }
 
@@ -650,6 +749,7 @@ async function startCamera(){
 
 function stopCamera(){
   camSession++;
+  stopStageTimer();
   if(rafId) cancelAnimationFrame(rafId);
   rafId = null;
   hideHint();
@@ -668,10 +768,12 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+// 更新底部暖黃進度條與百分比（0% ~ 100%）
 function setHoldProgress(p){
-  const ring = document.getElementById('hold-ring-fg');
-  const circumference = 113;
-  ring.style.strokeDashoffset = String(circumference * (1-p));
+  const pct = Math.round(Math.min(1, Math.max(0, p)) * 100);
+  progressFillEl.style.width = `${pct}%`;
+  progressPctEl.textContent = `${pct}%`;
+  viewfinderEl.classList.toggle('matched', pct >= 75);
 }
 
 const msgEl = document.getElementById('play-msg');
@@ -687,7 +789,7 @@ const miniDemoWrap = document.getElementById('mini-demo-wrap');
 
 function hideHint(){
   hintLevel = 0;
-  hintBanner.classList.remove('show', 'lv1', 'lv2', 'lv3');
+  hintBanner.classList.remove('show');
   miniDemoWrap.classList.remove('attention');
 }
 function resetHints(){
@@ -698,7 +800,7 @@ function resetHints(){
 function hintFor(level, unseen){
   const m = currentMission;
   if(unseen){
-    const base = '我看不到你的手喔，把手舉到圈圈裡面';
+    const base = '我看不到你的手喔，把手舉到框框裡面';
     return level === 3 ? { title:'家長小幫手', text: base + '（可以協助調整鏡頭位置與光線）' }
                        : { title:'小提示', text: base };
   }
@@ -718,8 +820,7 @@ function checkHints(now){
   const h = hintFor(level, unseen);
   hintTitleEl.textContent = h.title;
   hintTextEl.textContent = h.text;
-  hintBanner.classList.remove('lv1', 'lv2', 'lv3');
-  hintBanner.classList.add('show', 'lv' + level);
+  hintBanner.classList.add('show');
   miniDemoWrap.classList.add('attention');
   if(level < 3) speak(h.text);
 }
@@ -729,40 +830,42 @@ const DETECT_INTERVAL_MS = 50;
 let lastDetectAt = 0;
 let lastVideoTime = -1;
 let lastHandLms = null;
+let currentMatchScore = 0;
 
-let backdropGradient = null, backdropKey = '';
-let currentMatchScore = 0; // 記錄目前目標手勢的辨識信心度 (0 ~ 1)
+// 在取景框中央繪製「發光暖黃色手影輪廓疊加層」
+function drawSilhouetteOverlay(w, h) {
+  if (!showGuideOverlay || !currentMission) return;
+  const size = Math.min(w, h) * 0.68;
+  const ox = w * 0.5;
+  const oy = h * 0.84;
+
+  if (currentMission.demo.type === 'custom' && Array.isArray(currentMission.demo.landmarks)) {
+    const scale = size * 0.52;
+    const pts = currentMission.demo.landmarks.map(p => [ox + p.x * scale, oy + p.y * scale]);
+    camCtx.save();
+    camCtx.shadowColor = 'rgba(251, 191, 36, 0.95)';
+    camCtx.shadowBlur = 18;
+    camCtx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+    camCtx.lineWidth = 10;
+    camCtx.lineCap = 'round';
+    for (const [a, b] of HAND_CONNECTIONS) {
+      camCtx.beginPath();
+      camCtx.moveTo(pts[a][0], pts[a][1]);
+      camCtx.lineTo(pts[b][0], pts[b][1]);
+      camCtx.stroke();
+    }
+    camCtx.restore();
+    return;
+  }
+
+  const lm = handLandmarks(HAND_POSES[currentMission.demo.pose]);
+  drawHandFigure(camCtx, lm, { ox, oy, scale: size * 0.54, rot: 0, mirror: false }, size, true);
+}
 
 function drawBackdrop(){
   const w = camCanvas.width, h = camCanvas.height;
   camCtx.drawImage(video, 0, 0, w, h);
-  const cx = w/2, cy = h*0.52, r = Math.min(w,h)*0.44;
-  const key = `${w}x${h}`;
-  if(key !== backdropKey){
-    backdropGradient = camCtx.createRadialGradient(cx,cy,r*0.25, cx,cy,r*1.35);
-    backdropGradient.addColorStop(0, 'rgba(13,20,36,0)');
-    backdropGradient.addColorStop(0.6, 'rgba(13,20,36,0.12)');
-    backdropGradient.addColorStop(1, 'rgba(13,20,36,0.82)');
-    backdropKey = key;
-  }
-  camCtx.save();
-  camCtx.fillStyle = backdropGradient;
-  camCtx.fillRect(0,0,w,h);
-
-  // 根據辨識信心度動態調整外圍光環粗細與亮度
-  const progressRatio = Math.min(1, currentMatchScore / SCORE_THRESHOLD);
-  const isClose = progressRatio > 0.5;
-  camCtx.strokeStyle = progressRatio >= 1 
-    ? 'rgba(111, 217, 184, 0.95)' // 達標變薄荷綠光
-    : `rgba(245, 169, 63, ${0.35 + progressRatio * 0.6})`;
-  camCtx.lineWidth = 3 + progressRatio * 5;
-  camCtx.shadowColor = isClose ? 'rgba(245, 169, 63, 0.8)' : 'transparent';
-  camCtx.shadowBlur = isClose ? 16 : 0;
-
-  camCtx.beginPath();
-  camCtx.arc(cx,cy,r,0,Math.PI*2);
-  camCtx.stroke();
-  camCtx.restore();
+  drawSilhouetteOverlay(w, h);
 }
 
 function loop(){
@@ -779,12 +882,11 @@ function loop(){
     checkHints(now);
   }
 
-  if(showSkeleton && lastHandLms){
+  if(showGuideOverlay && lastHandLms){
     for(const lm of lastHandLms) drawHandSkeleton(lm, camCanvas.width, camCanvas.height);
   }
 }
 
-// 計算即時手部關節與標準樣本的餘弦相似度 (0 ~ 1)
 function calcPoseSimilarity(liveLms, targetNormLms) {
   const wrist = liveLms[0];
   const mcp9 = liveLms[9];
@@ -809,7 +911,6 @@ function calcPoseSimilarity(liveLms, targetNormLms) {
     return dot / (Math.sqrt(normA) * Math.sqrt(normB) || 1);
   };
 
-  // 同時比對正常方向與左右鏡像，讓孩子用左手或右手都能順利完成
   return Math.max(0, simWithMirror(false), simWithMirror(true));
 }
 
@@ -818,22 +919,19 @@ function detectHandFrame(now){
   lastHandLms = (res.landmarks && res.landmarks.length > 0) ? res.landmarks : null;
   if(lastHandLms) lastSeenAt = now;
 
-  // 1. 若為治療師自訂手勢，改用 21 個關節向量相似度比對
   if (currentMission.gesture === 'CUSTOM_LANDMARKS' && currentMission.customLandmarks) {
     if (!lastHandLms) {
       currentMatchScore = 0;
       return false;
     }
     const sim = calcPoseSimilarity(lastHandLms[0], currentMission.customLandmarks);
-    const CUSTOM_THRESHOLD = 0.86; // 相似度達 86% 以上算達標
-    // 換算成與 SCORE_THRESHOLD 相同比例，讓外圍光環發亮效果同步運作
+    const CUSTOM_THRESHOLD = 0.86;
     currentMatchScore = sim >= CUSTOM_THRESHOLD
       ? SCORE_THRESHOLD + 0.1
       : Math.max(0, (sim - 0.5) / (CUSTOM_THRESHOLD - 0.5)) * SCORE_THRESHOLD;
     return sim >= CUSTOM_THRESHOLD;
   }
 
-  // 2. 預設 5 個內建手勢
   let targetScore = 0;
   if(res.gestures && res.gestures.length > 0){
     const targetCandidate = res.gestures[0].find(g => g.categoryName === currentMission.gesture);
@@ -845,7 +943,7 @@ function detectHandFrame(now){
 
 function updateHold(isMatch){
   if(isMatch){
-    setMsg('好棒，保持住～');
+    setMsg('太棒了，保持住手影！');
     lastProgressAt = performance.now();
     if(hintLevel > 0){ lastHintKey = null; hideHint(); }
     if(holdStart === null) holdStart = performance.now();
@@ -857,14 +955,15 @@ function updateHold(isMatch){
     }
   } else {
     holdStart = null;
-    setHoldProgress(0);
-    setMsg('跟著示範做做看，你可以的！');
+    const previewPct = Math.min(0.45, (currentMatchScore / SCORE_THRESHOLD) * 0.45);
+    setHoldProgress(previewPct);
+    setMsg('把手放進框框裡，對準黃色手影！');
   }
 }
 
 function drawHandSkeleton(handLm, w, h){
   camCtx.save();
-  camCtx.strokeStyle = 'rgba(253,246,232,0.85)';
+  camCtx.strokeStyle = 'rgba(253, 230, 138, 0.85)';
   camCtx.lineWidth = 3;
   camCtx.lineCap = 'round';
   for(const [a,b] of HAND_CONNECTIONS){
@@ -878,7 +977,7 @@ function drawHandSkeleton(handLm, w, h){
     const isTip = [4,8,12,16,20].includes(i);
     camCtx.beginPath();
     camCtx.arc(pt.x*w, pt.y*h, isTip ? 6 : 4, 0, Math.PI*2);
-    camCtx.fillStyle = isTip ? 'rgba(245,169,63,0.95)' : 'rgba(253,246,232,0.9)';
+    camCtx.fillStyle = isTip ? '#FBBF24' : '#F8FAFC';
     camCtx.fill();
   });
   camCtx.restore();

@@ -396,3 +396,141 @@ video{ display:none; }
   position:fixed; bottom:10px; left:0; right:0; text-align:center; font-size:10px;
   color:rgba(148,163,184,.55); z-index:1; pointer-events:none;
 }
+/* =========================================================
+   LEVEL SELECT SCREEN (自由選關畫面)
+========================================================= */
+#screen-levels {
+  padding: 18px 16px 36px;
+  justify-content: flex-start;
+  overflow-y: auto;
+}
+
+.levels-wrap {
+  width: min(96vw, 460px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.levels-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.levels-title-box {
+  text-align: center;
+  flex: 1;
+}
+
+.levels-heading {
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--cream);
+}
+
+.levels-star-badge {
+  background: rgba(251, 191, 36, 0.16);
+  border: 2px solid rgba(251, 191, 36, 0.5);
+  color: var(--gold-glow);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: 16px;
+  flex-shrink: 0;
+}
+
+.levels-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  padding-bottom: 24px;
+}
+
+.level-card {
+  position: relative;
+  background: var(--navy-card);
+  border: 2px solid rgba(251, 191, 36, 0.28);
+  border-radius: 22px;
+  padding: 16px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  color: var(--cream);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.35);
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.level-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--gold-glow);
+  box-shadow: 0 12px 24px rgba(251, 191, 36, 0.22);
+}
+
+.level-card:active {
+  transform: scale(0.97);
+}
+
+.level-card.cleared {
+  border-color: rgba(52, 211, 153, 0.65);
+  background: linear-gradient(180deg, rgba(52, 211, 153, 0.12) 0%, var(--navy-card) 100%);
+}
+
+.level-card-top {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.level-num {
+  font-family: 'Fredoka', sans-serif;
+  color: var(--gold-glow);
+  background: rgba(251, 191, 36, 0.14);
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.level-star {
+  font-size: 15px;
+  filter: grayscale(1) opacity(0.3);
+}
+
+.level-card.cleared .level-star {
+  filter: none;
+}
+
+.level-glyph {
+  font-size: 40px;
+  margin: 4px 0 2px;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.3));
+}
+
+.level-name {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--cream);
+}
+
+.level-tag {
+  font-size: 11px;
+  color: var(--dim);
+  line-height: 1.3;
+}
+
+.level-custom-pill {
+  font-size: 10px;
+  font-weight: 700;
+  color: #1E1B0C;
+  background: var(--gold-glow);
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-top: 2px;
+}

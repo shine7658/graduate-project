@@ -45,6 +45,22 @@
     <button class="btn-primary" id="btn-enter">開始冒險</button>
   </section>
 
+  <!-- LEVEL SELECT (關卡地圖) -->
+  <section id="screen-levels" class="screen">
+    <div class="levels-wrap">
+      <header class="levels-header">
+        <button type="button" class="sq-back-btn" id="btn-levels-back" title="返回首頁">←</button>
+        <div class="levels-title-box">
+          <div class="eyebrow" style="margin-bottom:2px;">SELECT STAGE</div>
+          <h2 class="levels-heading">選擇手影關卡</h2>
+        </div>
+        <div class="levels-star-badge" id="levels-star-badge">⭐ 0 / 5</div>
+      </header>
+
+      <div class="levels-grid" id="levels-grid"></div>
+    </div>
+  </section>
+
   <!-- DEMO -->
   <section id="screen-demo" class="screen">
     <div class="progress-dots" id="demo-dots"></div>
@@ -67,7 +83,7 @@
       
       <!-- Top Header: Back Button + Stage Title + Timer -->
       <header class="sq-header">
-        <button class="sq-back-btn" id="btn-exit-play" aria-label="返回">←</button>
+        <button class="sq-back-btn" id="btn-exit-play" aria-label="返回關卡列表">←</button>
         <div class="sq-stage-info">
           <div class="sq-brand">SHADOW QUEST</div>
           <h2 class="sq-stage-title" id="sq-stage-title">Level 1: 招手掰掰</h2>
@@ -156,6 +172,7 @@
     <p class="lead" id="success-lead">你成功擺出了這個手勢，太棒了！</p>
     <div class="star-count" id="success-star-count">⭐ 已點亮 1 / 5 顆星星</div>
     <button class="btn-primary" id="btn-next-mission">繼續下一關</button>
+    <button class="btn-secondary" id="btn-success-levels">返回關卡地圖</button>
   </section>
 
   <!-- COMPLETE -->
